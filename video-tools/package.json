@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@ffprobe-installer/win32-x64": "^5.1.0"
+  }
+}
