@@ -250,7 +250,7 @@ def transcribe(folder, progress=lambda pct: None):
 class Stories:
     def __init__(self, root):
         self.root = root
-        root.title("Рассказы  ·  anpash.ru")
+        root.title("Рассказы  ·  Фотодневник")
         root.configure(bg=BG)
         root.geometry("1140x760")
         root.minsize(1000, 580)

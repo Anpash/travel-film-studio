@@ -21,7 +21,7 @@ jobs:
         shell: pwsh
         run: '& "$env:LOCALAPPDATA\AnpashStories\venv\Scripts\python.exe" -B scripts/test-film.py'
   macos:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 30
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
