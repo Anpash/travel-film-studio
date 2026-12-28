@@ -17,6 +17,9 @@ jobs:
       - name: Install and test with synthetic media
         shell: pwsh
         run: ./setup.ps1 -SkipSpeech
+      - name: Test installed skill on Windows
+        shell: pwsh
+        run: '& "$env:LOCALAPPDATA\AnpashStories\venv\Scripts\python.exe" -B scripts/test-film.py'
   macos:
     runs-on: macos-latest
     timeout-minutes: 30
@@ -26,4 +29,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install and test on macOS
-        run: bash setup-mac.sh --skip-speech
+        run: bash setup-mac.sh
+      - name: Test local recognition and the installed skill on macOS
+        run: '"$HOME/Library/Application Support/AnpashStories/venv/bin/python" -B scripts/test-film.py --speech'

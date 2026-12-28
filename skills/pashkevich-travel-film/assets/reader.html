@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Начитка</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b22;color:#e9efed;font:17px/1.5 "Segoe UI",sans-serif}main{max-width:1100px;margin:auto;padding:5vh 6vw}
+header,footer,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #3a4b52;padding-bottom:24px}b{color:#aad9cd;letter-spacing:.15em;font-size:15px}
+button,select{font:inherit;color:inherit;background:#182a32;border:1px solid #4d676e;border-radius:6px;padding:.55em .9em;cursor:pointer}select{max-width:100%}button:hover,select:hover{border-color:#b9e8d9}button:disabled{opacity:.35}h1{font-size:clamp(23px,3vw,34px);line-height:1.15;font-weight:600;margin:6vh 0 12px}.times{color:#acd3cb;font-variant-numeric:tabular-nums}p{font:var(--size,clamp(27px,3.8vw,45px))/1.43 Georgia,serif;color:#fff8e9;max-width:36em;margin:4vh 0 5vh}footer{justify-content:space-between;border-top:1px solid #3a4b52;padding-top:24px}#next{background:#b3dfcf;color:#13262b}small{color:#b7c8cd;display:block;margin:20px 0}#timer{font:24px/1.4 Consolas,monospace;font-variant-numeric:tabular-nums}#print{display:none}
+@media print{body{background:white;color:black}main{display:none}#print{display:block}section{break-inside:avoid}section p,section h2{color:black;font-size:15pt;line-height:1.45;margin:12pt 0}section h2{font-size:12pt;color:#305159}}
+video{background:#071016;width:100%;aspect-ratio:16/9;border-radius:4px}video[hidden]{display:none}
+.rehearsal{max-width:1750px;padding:3vh 4vw}.rehearsal article{display:grid;grid-template-columns:1fr 1fr;gap:4vw;align-items:center;margin:3vh 0}.rehearsal p{font-size:var(--size,clamp(23px,2.1vw,38px));margin:0}.rehearsal h1{margin-top:3vh}
+@media(max-width:850px){.rehearsal article{display:flex;flex-direction:column;align-items:stretch}.rehearsal p{font-size:var(--size,22px)}video{max-height:34vh}}
+</style>
+<main>
+<header><b>ТЕКСТ ДЛЯ ЗАПИСИ</b><select aria-label="Выбрать фрагмент" id="list"></select></header>
+<h1 id="name"></h1><div id="times" class="times"></div>
+<article><video hidden id="clip" preload="none" playsinline controls FILM_ATTR></video><p id="words"></p></article>
+<footer><div class="row"><button id="prev">← Назад</button><button id="next">Дальше →</button></div><div class="row"><button id="sm" aria-label="Уменьшить текст">А−</button><button id="lg" aria-label="Увеличить текст">А+</button></div>
+<div class="row"><button id="replay">Репетиция с видео</button><button id="start">Таймер</button><span id="timer"></span></div></footer>
+<small>Читай только крупный текст. Можно закончить раньше. Стрелки переключают фрагменты, пробел запускает или сбрасывает таймер. Для репетиции открой эту страницу рядом с файлом фильма в одной папке. Страница не записывает звук. Для печати нажми Ctrl + P или ⌘ + P.</small>
+</main><div id="print"></div>
+<script>
+const data=DATA_JSON, el=s=>document.getElementById(s)
+let index=0,job=0
+for(const x of data){
+ el('list').add(new Option(x.i+'  '+x.title,x.i))
+ const box=document.createElement('section'),h=document.createElement('h2'),p=document.createElement('p')
+ h.textContent=x.i+'   '+x.title+'     ·     '+x.begin+' – '+x.end+'     ·     до '+x.length+' с'
+ p.textContent=x.text;box.append(h,p);el('print').append(box)
+}
+const clip=el('clip')
+if(!clip.hasAttribute('src'))el('replay').hidden=true
+const secs=s=>s.split(':').reduce((n,x)=>60*n+Number(x),0)
+function closeVideo(){clip.pause();clip.hidden=true;document.querySelector('main').classList.remove('rehearsal');el('replay').textContent='Репетиция с видео'}
+function stop(){clearInterval(job);job=0;closeVideo();el('start').textContent='Таймер';el('timer').textContent=data[index].length+' с'}
+function go(n){
+ index=Math.max(0,Math.min(n,data.length-1));const x=data[index];stop()
+ el('list').selectedIndex=index;el('name').textContent=x.title
+ el('words').textContent=x.text;el('times').textContent=x.begin+' — '+x.end+'　·　до '+x.length+' с　·　'+x.i+' из '+data.length
+ el('prev').disabled=index===0;el('next').disabled=index===data.length-1
+}
+function start(){if(job){stop();return}closeVideo();let t=Date.now();el('start').textContent='Сбросить';job=setInterval(()=>{let s=Math.max(0,Math.ceil(data[index].length-(Date.now()-t)/1000));el('timer').textContent=s+' с';if(s<=0){clearInterval(job);job=0;el('start').textContent='Ещё раз'}},100)}
+el('replay').onclick=()=>{
+ if(!clip.hidden){stop();return}
+ stop();clip.hidden=false;clip.volume=.38
+ document.querySelector('main').classList.add('rehearsal')
+ el('replay').textContent='Закрыть видео'
+ clip.currentTime=secs(data[index].begin)
+ clip.play().catch(e=>{if(e.name!=='AbortError'&&!clip.hidden)el('timer').textContent='Открой MP4 в папке фильма'})
+}
+clip.ontimeupdate=()=>{
+ if(clip.hidden)return
+ const remaining=secs(data[index].end)-clip.currentTime
+ el('timer').textContent=Math.max(0,Math.ceil(remaining))+' с'
+ if(remaining<=0){clip.pause();el('replay').textContent='Закрыть видео'}
+}
+function size(delta){document.body.style.setProperty('--size',Math.max(20,Math.min(72,parseFloat(getComputedStyle(el('words')).fontSize)+delta))+'px')}
+el('sm').onclick=()=>size(-4);el('lg').onclick=()=>size(4)
+el('start').onclick=start;el('prev').onclick=()=>go(index-1);el('next').onclick=()=>go(index+1)
+el('list').onchange=e=>{go(e.target.selectedIndex);e.target.blur()}
+onkeydown=e=>{if(e.target===el('list'))return;if(e.key==='ArrowRight')go(index+1);if(e.key==='ArrowLeft')go(index-1);if(e.code==='Space'){e.preventDefault();if(!e.repeat)start()}}
+go(0)
+</script></html>

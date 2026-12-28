@@ -52,6 +52,19 @@ class VideoTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 v.video_project_directory(self.folder)
 
+    @unittest.skipUnless(v.MAC or Path("C:/Program Files/VideoLAN/VLC/libvlc.dll").exists(), "Нужен VLC")
+    def test_video_window(self):
+        import tkinter as tk
+        from video_studio import Studio
+        root = tk.Tk()
+        root.withdraw()
+        with patch("video_studio.PROJECTS", self.folder), patch("video_studio.sd.RawInputStream") as stream:
+            app = Studio(root)
+            root.update()
+            self.assertFalse(app.recording)
+            stream.assert_not_called()
+            app.close()
+
     def test_timeline(self):
         slow = Clip("a.mp4", 1000, 4000, 0.5)
         fast = Clip("a.mp4", 7300, 8300, 2)
