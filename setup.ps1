@@ -40,7 +40,7 @@ Confirm-ExitCode
 & $python -B scripts/test-drone-motion.py
 Confirm-ExitCode
 $backup=Join-Path $homeDir ('backup-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
-foreach ($path in 'scripts/stories.py','scripts/story_video.py','scripts/drone_motion.py','scripts/video_timeline.py','scripts/video_studio.py','docs/video-studio.md','docs/stories.md') {
+foreach ($path in 'scripts/stories.py','scripts/story_video.py','scripts/drone_motion.py','scripts/video_timeline.py','scripts/video_studio.py','docs/video-studio.md','docs/stories.md','Руководство.html') {
     $target=Join-Path $homeDir (Split-Path $path -Leaf)
     if (Test-Path $target) {
         New-Item -ItemType Directory -Force $backup | Out-Null

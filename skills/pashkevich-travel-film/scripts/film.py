@@ -94,7 +94,7 @@ def cards(args):
     attr = ""
     if args.movie:
         movie = args.movie.resolve(strict=True)
-        if movie.parent != args.output.resolve().parent or movie.suffix.lower() != ".mp4":
+        if not movie.is_file() or movie.parent != args.output.resolve().parent or movie.suffix.lower() != ".mp4":
             raise ValueError("Страница и MP4 должны лежать рядом.")
         attr = 'src="' + html.escape(quote(movie.name)) + '"'
     data, lines, cursor = [], [], 0
@@ -107,11 +107,26 @@ def cards(args):
         data.append(dict(i=f"{i:02}", title=title, text=text, begin=stamp(a), end=stamp(b),
                          length=round(b - a, 3)))
         lines.append(f"{i:02}   {title}    {stamp(a)} – {stamp(b)}\n{text}\n")
+    if args.movie:
+        try:
+            metadata = probe(movie)
+        except FileNotFoundError:
+            print("Нет FFprobe. Сверьте последнее окно с концом видео вручную.", file=sys.stderr)
+        else:
+            video = next((s for s in metadata["streams"] if s["codec_type"] == "video"
+                          and not s.get("disposition", {}).get("attached_pic")), None)
+            if not video:
+                raise ValueError("MP4 не содержит видеоряда.")
+            duration = float(video.get("duration") or metadata["format"]["duration"])
+            if cursor > duration + .001:
+                raise ValueError(f"Последнее окно {stamp(cursor)} выходит за конец видео {stamp(duration)}.")
     if args.output.suffix.lower() != ".html" or args.output.with_suffix(".txt").exists():
         raise ValueError("Укажи новое имя HTML и TXT.")
     template = Path(__file__).resolve().parents[1] / "assets/reader.html"
-    page = template.read_text("utf8").replace("FILM_ATTR", attr).replace(
-        "DATA_JSON", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c"))
+    page = template.read_text("utf8").replace(
+        "REHEARSAL_HINT", "Для репетиции оставь MP4 рядом с этой страницей." if attr else ""
+    ).replace("DATA_JSON", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")).replace(
+        "controls FILM_ATTR", "controls " + attr, 1)
     with args.output.open("x", encoding="utf8") as out:
         out.write(page)
     with args.output.with_suffix(".txt").open("x", encoding="utf-8-sig") as out:

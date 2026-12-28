@@ -60,4 +60,10 @@ with tempfile.TemporaryDirectory() as temp:
     studio.save(cues, [cue, cue])
     run(*cmd, "cards", cues, root / "bad.html", expected=1, stderr=subprocess.DEVNULL)
     assert not (root / "bad.html").exists()
+    studio.save(cues, [dict(cue, end=50)])
+    run(*cmd, "cards", cues, page.with_name("long.html"), "--movie", film,
+        expected=1, stderr=subprocess.DEVNULL)
+    assert not page.with_name("long.html").exists()
+    run(*cmd, "cards", cues, root / "text.html")
+    assert "Для репетиции оставь MP4" not in (root / "text.html").read_text("utf8")
     print("Travel film skill OK")

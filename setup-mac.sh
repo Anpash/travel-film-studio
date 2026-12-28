@@ -37,7 +37,7 @@ fi
 "$venv" -B scripts/test-video-studio.py
 "$venv" -B scripts/test-drone-motion.py
 backup="$base/backup-$(date +%Y%m%d-%H%M%S)-$$"
-for f in scripts/{stories,story_video,video_studio,video_timeline,drone_motion}.py docs/{stories,video-studio}.md Start.command Video.command; do
+for f in scripts/{stories,story_video,video_studio,video_timeline,drone_motion}.py docs/{stories,video-studio}.md Start.command Video.command Руководство.html; do
     if [[ -f "$base/${f##*/}" ]]; then
         mkdir -p "$backup"
         cp "$base/${f##*/}" "$backup/"
